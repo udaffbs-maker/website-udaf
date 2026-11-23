@@ -72,10 +72,7 @@ header:
       href: /portfolio
     - text: Contact
       href: /contact-us
-  actions:
-    - text: Recruitment 31st
-      href: 'https://theudaf.com/events/recruitment-31st/'
-      variant: flashy
+  actions: []
 footer:
   links:
     - title: Quick Links
