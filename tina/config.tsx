@@ -755,6 +755,19 @@ export default defineConfig({
         match: {
           include: '*',
         },
+        ui: {
+          filename: {
+            readonly: false,
+            slugify: (values) => {
+              return (values?.slug || values?.title || 'untitled')
+                .replace(/^\/+|\/+$/g, '')
+                .replace(/^committees\/+/i, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-|-$/g, '');
+            },
+          },
+        },
         fields: [
           {
             type: 'string',
@@ -767,7 +780,8 @@ export default defineConfig({
             type: 'string',
             name: 'slug',
             label: 'URL Slug',
-            description: 'Live URL: /committees/<slug>',
+            description:
+              "The page URL path. Example: 'executive-committee-2026-27' → theudaf.com/committees/executive-committee-2026-27. Do NOT include /committees/ prefix. Leave empty to use filename.",
           },
           {
             type: 'object',
@@ -775,7 +789,14 @@ export default defineConfig({
             name: 'presidentialPanel',
             label: 'Presidential Panel',
             ui: {
-              itemProps: (item) => ({ label: item?.name || 'Panel Member' }),
+              itemProps: (item) => {
+                const name = item?.name?.trim();
+                const role = item?.role
+                  ?.replace(/<br\s*\/?>/gi, ' ')
+                  .replace(/\s+/g, ' ')
+                  .trim();
+                return { label: name ? (role ? `${name} — ${role}` : name) : 'Panel Member' };
+              },
             },
             fields: [
               { type: 'string', name: 'name', label: 'Name' },
@@ -792,7 +813,14 @@ export default defineConfig({
             name: 'vicePresidents',
             label: 'Vice Presidents',
             ui: {
-              itemProps: (item) => ({ label: item?.name || 'Vice President' }),
+              itemProps: (item) => {
+                const name = item?.name?.trim();
+                const role = item?.role
+                  ?.replace(/<br\s*\/?>/gi, ' ')
+                  .replace(/\s+/g, ' ')
+                  .trim();
+                return { label: name ? (role ? `${name} — ${role}` : name) : 'Vice President' };
+              },
             },
             fields: [
               { type: 'string', name: 'name', label: 'Name' },

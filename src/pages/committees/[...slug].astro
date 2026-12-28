@@ -1,0 +1,85 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import yaml from 'js-yaml';
+import Layout from '~/layouts/PageLayout.astro';
+import TeamGrid, { type TeamMember } from '~/components/widgets/TeamGrid.astro';
+
+interface CommitteeData {
+  title?: string;
+  slug?: string;
+  presidentialPanel?: TeamMember[];
+  vicePresidents?: TeamMember[];
+}
+
+export async function getStaticPaths() {
+  const committeesDir = path.join(process.cwd(), 'src/data/committees');
+  const files = fs.readdirSync(committeesDir).filter((file) => /\.ya?ml$/i.test(file));
+
+  return files
+    .map((file) => {
+      const data = yaml.load(fs.readFileSync(path.join(committeesDir, file), 'utf8')) as CommitteeData | null;
+      const rawSlug = data?.slug?.trim() || file.replace(/\.ya?ml$/i, '');
+      const slug = rawSlug
+        .replace(/^\/+|\/+$/g, '')
+        .replace(/^committees\/+/i, '')
+        .toLowerCase();
+
+      if (!slug) {
+        return null;
+      }
+
+      return {
+        params: { slug },
+        props: {
+          title: data?.title || slug,
+          presidentialPanel: Array.isArray(data?.presidentialPanel) ? data.presidentialPanel : [],
+          vicePresidents: Array.isArray(data?.vicePresidents) ? data.vicePresidents : [],
+        },
+      };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+}
+
+const { title, presidentialPanel, vicePresidents } = Astro.props;
+const yearMatch = title.match(/^(.*?)\s+(\d{2,4}(?:-\d{2,4})?)$/);
+
+const metadata = {
+  title,
+};
+---
+
+<Layout metadata={metadata}>
+  <section class="relative py-12 md:py-20">
+    {/* Hero Header */}
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+      <div class="text-center">
+        <p
+          class="text-sm font-semibold uppercase tracking-widest text-primary mb-3 intersect-once motion-safe:md:opacity-0 motion-safe:md:intersect:animate-fade-down"
+        >
+          Meet Our Team
+        </p>
+        <h1
+          class="font-heading font-bold text-4xl md:text-5xl lg:text-6xl text-gray-900 dark:text-white mb-4 intersect-once motion-safe:md:opacity-0 motion-safe:md:intersect:animate-fade-up"
+        >
+          {
+            yearMatch ? (
+              <>
+                {yearMatch[1]}
+                <span class="block text-primary">{yearMatch[2]}</span>
+              </>
+            ) : (
+              title
+            )
+          }
+        </h1>
+        <div
+          class="w-24 h-1 bg-gradient-to-r from-primary to-secondary mx-auto rounded-full intersect-once motion-safe:md:opacity-0 motion-safe:md:intersect:animate-fade-up"
+        >
+        </div>
+      </div>
+    </div>
+
+    <TeamGrid presidentialPanel={presidentialPanel} vicePresidents={vicePresidents} />
+  </section>
+</Layout>

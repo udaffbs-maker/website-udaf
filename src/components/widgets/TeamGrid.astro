@@ -6,8 +6,8 @@ import Image from '~/components/common/Image.astro';
 
 export interface TeamMember {
   name: string;
-  role: string;
-  image: string;
+  role?: string;
+  image?: string;
   facebook?: string;
   email?: string;
   linkedin?: string;
@@ -34,6 +34,20 @@ const {
   classes = {},
   bg,
 } = Astro.props;
+
+const validPresidentialPanel = (presidentialPanel ?? []).filter(
+  (member) => member && typeof member.name === 'string' && member.name.trim().length > 0
+);
+const validVicePresidents = (vicePresidents ?? []).filter(
+  (member) => member && typeof member.name === 'string' && member.name.trim().length > 0
+);
+
+const presidentialGridClass =
+  validPresidentialPanel.length === 1
+    ? 'grid-cols-1 max-w-md'
+    : validPresidentialPanel.length === 2
+      ? 'grid-cols-1 sm:grid-cols-2 max-w-3xl'
+      : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-6xl';
 ---
 
 <WidgetWrapper id={id} isDark={isDark} containerClass={`max-w-7xl relative ${classes?.container ?? ''}`} bg={bg}>
@@ -41,7 +55,7 @@ const {
 
   {/* Presidential Panel */}
   {
-    presidentialPanel.length > 0 && (
+    validPresidentialPanel.length > 0 && (
       <div class="mb-24">
         <div class="flex flex-col items-center mb-16">
           <h3 class="font-heading font-bold text-3xl md:text-4xl text-gray-900 dark:text-white tracking-tight mb-2">
@@ -49,71 +63,86 @@ const {
           </h3>
           <div class="w-16 h-1 bg-primary rounded-full" />
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-12 max-w-6xl mx-auto">
-          {presidentialPanel.map((member) => (
-            <div class="group relative flex flex-col items-center text-center p-8 bg-white/80 dark:bg-slate-800/40 backdrop-blur-md border border-gray-200/50 dark:border-slate-700/50 rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] hover:shadow-2xl hover:shadow-primary/20 dark:hover:shadow-primary/20 hover:border-primary/30 dark:hover:border-primary/40 transition-all duration-500 hover:-translate-y-2 intersect-once motion-safe:md:opacity-0 motion-safe:md:intersect:animate-fade-up">
-              <div class="relative mb-8">
-                <div class="w-44 h-44 md:w-52 md:h-52 rounded-[2.5rem] overflow-hidden border-[6px] border-white dark:border-slate-800/80 shadow-xl transition-all duration-700 group-hover:rounded-2xl group-hover:border-primary/20 dark:group-hover:border-primary/30 group-hover:scale-105">
-                  <Image
-                    src={member.image}
-                    alt={member.name}
-                    width={400}
-                    height={400}
-                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                    loading="lazy"
-                  />
+        <div class={`grid ${presidentialGridClass} gap-12 mx-auto`}>
+          {validPresidentialPanel.map((member) => {
+            const role = member.role?.trim() ?? '';
+            return (
+              <div class="group relative flex flex-col items-center text-center p-8 bg-white/80 dark:bg-slate-800/40 backdrop-blur-md border border-gray-200/50 dark:border-slate-700/50 rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] hover:shadow-2xl hover:shadow-primary/20 dark:hover:shadow-primary/20 hover:border-primary/30 dark:hover:border-primary/40 transition-all duration-500 hover:-translate-y-2 intersect-once motion-safe:md:opacity-0 motion-safe:md:intersect:animate-fade-up">
+                <div class="relative mb-8">
+                  <div class="w-44 h-44 md:w-52 md:h-52 rounded-[2.5rem] overflow-hidden border-[6px] border-white dark:border-slate-800/80 shadow-xl transition-all duration-700 group-hover:rounded-2xl group-hover:border-primary/20 dark:group-hover:border-primary/30 group-hover:scale-105">
+                    {member.image && member.image.trim() ? (
+                      <Image
+                        src={member.image}
+                        alt={member.name}
+                        width={400}
+                        height={400}
+                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div class="w-full h-full bg-gray-100 dark:bg-slate-800 flex items-center justify-center">
+                        <Icon name="tabler:user" class="w-16 h-16 text-gray-400 dark:text-slate-500" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div class="relative">
+                  <h4 class="font-heading font-bold text-2xl text-gray-900 dark:text-white mb-1.5 tracking-tight">
+                    {member.name}
+                  </h4>
+                  {role && (
+                    <div class="text-xs md:text-sm uppercase tracking-[0.2em] text-primary mb-6">
+                      {role.includes('<br') ? (
+                        role
+                          .split(/<br\s*\/?>/i)
+                          .map((part, index) => (
+                            <span class={index === 0 ? 'font-bold block' : 'block mt-1 font-medium opacity-70'}>
+                              {part}
+                            </span>
+                          ))
+                      ) : (
+                        <span class="font-bold">{role}</span>
+                      )}
+                    </div>
+                  )}
+
+                  <div class="flex items-center justify-center gap-3">
+                    {member.facebook && member.facebook !== '#' && (
+                      <a
+                        href={member.facebook}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="w-9 h-9 rounded-full bg-gray-50 dark:bg-slate-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-blue-600 transition-all duration-300"
+                        aria-label={`${member.name} Facebook`}
+                      >
+                        <Icon name="tabler:brand-facebook" class="w-4 h-4" />
+                      </a>
+                    )}
+                    {member.email && (
+                      <a
+                        href={member.email.startsWith('mailto:') ? member.email : `mailto:${member.email}`}
+                        class="w-9 h-9 rounded-full bg-gray-50 dark:bg-slate-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-red-500 transition-all duration-300"
+                        aria-label={`Email ${member.name}`}
+                      >
+                        <Icon name="tabler:mail" class="w-4 h-4" />
+                      </a>
+                    )}
+                    {member.linkedin && member.linkedin !== '#' && (
+                      <a
+                        href={member.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="w-9 h-9 rounded-full bg-gray-50 dark:bg-slate-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-blue-700 transition-all duration-300"
+                        aria-label={`${member.name} LinkedIn`}
+                      >
+                        <Icon name="tabler:brand-linkedin" class="w-4 h-4" />
+                      </a>
+                    )}
+                  </div>
                 </div>
               </div>
-              <div class="relative">
-                <h4 class="font-heading font-bold text-2xl text-gray-900 dark:text-white mb-1.5 tracking-tight">
-                  {member.name}
-                </h4>
-                <div class="text-xs md:text-sm uppercase tracking-[0.2em] text-primary mb-6">
-                  {member.role.includes('<br') ? (
-                    member.role.split(/<br\s*\/?>/i).map((part, index) => (
-                      <span class={index === 0 ? "font-bold block" : "block mt-1 font-medium opacity-70"}>{part}</span>
-                    ))
-                  ) : (
-                    <span class="font-bold">{member.role}</span>
-                  )}
-                </div>
-                
-                <div class="flex items-center justify-center gap-3">
-                  {member.facebook && member.facebook !== '#' && (
-                    <a
-                      href={member.facebook}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="w-9 h-9 rounded-full bg-gray-50 dark:bg-slate-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-blue-600 transition-all duration-300"
-                      aria-label={`${member.name} Facebook`}
-                    >
-                      <Icon name="tabler:brand-facebook" class="w-4 h-4" />
-                    </a>
-                  )}
-                  {member.email && (
-                    <a
-                      href={member.email.startsWith('mailto:') ? member.email : `mailto:${member.email}`}
-                      class="w-9 h-9 rounded-full bg-gray-50 dark:bg-slate-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-red-500 transition-all duration-300"
-                      aria-label={`Email ${member.name}`}
-                    >
-                      <Icon name="tabler:mail" class="w-4 h-4" />
-                    </a>
-                  )}
-                  {member.linkedin && member.linkedin !== '#' && (
-                    <a
-                      href={member.linkedin}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="w-9 h-9 rounded-full bg-gray-50 dark:bg-slate-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-blue-700 transition-all duration-300"
-                      aria-label={`${member.name} LinkedIn`}
-                    >
-                      <Icon name="tabler:brand-linkedin" class="w-4 h-4" />
-                    </a>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     )
@@ -121,7 +150,7 @@ const {
 
   {/* Vice Presidents */}
   {
-    vicePresidents.length > 0 && (
+    validVicePresidents.length > 0 && (
       <div>
         <div class="flex flex-col items-center mb-16">
           <h3 class="font-heading font-bold text-2xl md:text-3xl text-gray-900 dark:text-white/90 tracking-tight mb-2">
@@ -130,70 +159,82 @@ const {
           <div class="w-12 h-1 bg-secondary/50 rounded-full" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 max-w-7xl mx-auto">
-          {vicePresidents.map((member) => (
-            <div class="group relative flex flex-col items-center text-center p-6 bg-white/80 dark:bg-slate-800/40 backdrop-blur-md border border-gray-200/50 dark:border-slate-700/50 rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] hover:shadow-xl hover:shadow-primary/20 dark:hover:shadow-primary/20 hover:border-primary/30 dark:hover:border-primary/40 transition-all duration-500 hover:-translate-y-2 intersect-once motion-safe:md:opacity-0 motion-safe:md:intersect:animate-fade-up">
-              <div class="relative mb-6">
-                <div class="w-32 h-32 md:w-36 md:h-36 rounded-2xl overflow-hidden border-4 border-white dark:border-slate-800/80 shadow-lg transition-all duration-700 group-hover:rounded-xl group-hover:border-primary/20 dark:group-hover:border-primary/30 group-hover:scale-105">
-                  <Image
-                    src={member.image}
-                    alt={member.name}
-                    width={400}
-                    height={400}
-                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                    loading="lazy"
-                  />
+          {validVicePresidents.map((member) => {
+            const role = member.role?.trim() ?? '';
+            return (
+              <div class="group relative flex flex-col items-center text-center p-6 bg-white/80 dark:bg-slate-800/40 backdrop-blur-md border border-gray-200/50 dark:border-slate-700/50 rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.2)] hover:shadow-xl hover:shadow-primary/20 dark:hover:shadow-primary/20 hover:border-primary/30 dark:hover:border-primary/40 transition-all duration-500 hover:-translate-y-2 intersect-once motion-safe:md:opacity-0 motion-safe:md:intersect:animate-fade-up">
+                <div class="relative mb-6">
+                  <div class="w-32 h-32 md:w-36 md:h-36 rounded-2xl overflow-hidden border-4 border-white dark:border-slate-800/80 shadow-lg transition-all duration-700 group-hover:rounded-xl group-hover:border-primary/20 dark:group-hover:border-primary/30 group-hover:scale-105">
+                    {member.image && member.image.trim() ? (
+                      <Image
+                        src={member.image}
+                        alt={member.name}
+                        width={400}
+                        height={400}
+                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div class="w-full h-full bg-gray-100 dark:bg-slate-800 flex items-center justify-center">
+                        <Icon name="tabler:user" class="w-16 h-16 text-gray-400 dark:text-slate-500" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div class="relative w-full">
+                  <h4 class="font-heading font-bold text-lg text-gray-900 dark:text-white mb-1.5 tracking-tight line-clamp-1">
+                    {member.name}
+                  </h4>
+                  <div class="text-[10px] md:text-xs uppercase tracking-[0.15em] text-primary mb-5 min-h-[2.5rem] flex flex-col justify-center">
+                    {role &&
+                      (role.includes('<br') ? (
+                        role
+                          .split(/<br\s*\/?>/i)
+                          .map((part, index) => (
+                            <span class={index === 0 ? 'font-bold block' : 'block mt-0.5'}>{part}</span>
+                          ))
+                      ) : (
+                        <span>{role}</span>
+                      ))}
+                  </div>
+
+                  <div class="flex items-center justify-center gap-2.5">
+                    {member.facebook && member.facebook !== '#' && (
+                      <a
+                        href={member.facebook}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="w-8 h-8 rounded-full bg-gray-50 dark:bg-slate-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-blue-600 transition-all duration-300"
+                        aria-label={`${member.name} Facebook`}
+                      >
+                        <Icon name="tabler:brand-facebook" class="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                    {member.email && (
+                      <a
+                        href={member.email.startsWith('mailto:') ? member.email : `mailto:${member.email}`}
+                        class="w-8 h-8 rounded-full bg-gray-50 dark:bg-slate-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-red-500 transition-all duration-300"
+                        aria-label={`Email ${member.name}`}
+                      >
+                        <Icon name="tabler:mail" class="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                    {member.linkedin && member.linkedin !== '#' && (
+                      <a
+                        href={member.linkedin}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="w-8 h-8 rounded-full bg-gray-50 dark:bg-slate-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-blue-700 transition-all duration-300"
+                        aria-label={`${member.name} LinkedIn`}
+                      >
+                        <Icon name="tabler:brand-linkedin" class="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </div>
                 </div>
               </div>
-              <div class="relative w-full">
-                <h4 class="font-heading font-bold text-lg text-gray-900 dark:text-white mb-1.5 tracking-tight line-clamp-1">
-                  {member.name}
-                </h4>
-                <div class="text-[10px] md:text-xs uppercase tracking-[0.15em] text-primary mb-5 min-h-[2.5rem] flex flex-col justify-center">
-                  {member.role.includes('<br') ? (
-                    member.role.split(/<br\s*\/?>/i).map((part, index) => (
-                      <span class={index === 0 ? "font-bold block" : "block mt-0.5"}>{part}</span>
-                    ))
-                  ) : (
-                    <span>{member.role}</span>
-                  )}
-                </div>
-                
-                <div class="flex items-center justify-center gap-2.5">
-                  {member.facebook && member.facebook !== '#' && (
-                    <a
-                      href={member.facebook}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="w-8 h-8 rounded-full bg-gray-50 dark:bg-slate-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-blue-600 transition-all duration-300"
-                      aria-label={`${member.name} Facebook`}
-                    >
-                      <Icon name="tabler:brand-facebook" class="w-3.5 h-3.5" />
-                    </a>
-                  )}
-                  {member.email && (
-                    <a
-                      href={member.email.startsWith('mailto:') ? member.email : `mailto:${member.email}`}
-                      class="w-8 h-8 rounded-full bg-gray-50 dark:bg-slate-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-red-500 transition-all duration-300"
-                      aria-label={`Email ${member.name}`}
-                    >
-                      <Icon name="tabler:mail" class="w-3.5 h-3.5" />
-                    </a>
-                  )}
-                  {member.linkedin && member.linkedin !== '#' && (
-                    <a
-                      href={member.linkedin}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="w-8 h-8 rounded-full bg-gray-50 dark:bg-slate-900 flex items-center justify-center text-gray-400 hover:text-white hover:bg-blue-700 transition-all duration-300"
-                      aria-label={`${member.name} LinkedIn`}
-                    >
-                      <Icon name="tabler:brand-linkedin" class="w-3.5 h-3.5" />
-                    </a>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     )
