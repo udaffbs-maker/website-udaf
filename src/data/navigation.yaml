@@ -73,7 +73,7 @@ header:
     - text: Contact
       href: /contact-us
   actions:
-    - text: Badminton Pro Reg
+    - text: Badminton Pro 5.0
       href: 'https://theudaf.com/events/badminton-pro-5-0-registration/'
       variant: flashy
 footer:
